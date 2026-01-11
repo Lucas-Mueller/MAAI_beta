@@ -1,6 +1,9 @@
 from agents import Agent, Runner
 import asyncio
 from dotenv import load_dotenv
+from agents.extensions.models.litellm_model import LitellmModel
+from .model_zoo import gemma_local, claude_4, deepseek_v3
+
 from .agents_configs import (
     SKILL_FIT_AGENT_DESCRIPTION,
     CULTURAL_FIT_AGENT_DESCRIPTION,
@@ -12,9 +15,10 @@ load_dotenv()
 
 import sys
 sys.path.append('..')
-from mcp_servers import mcp_arxiv, mcp_zotero, mcp_brave
+from mcp_servers import mcp_brave
 
 model = "gpt-4.1"
+
 
 # Define agents
 main_agent = Agent(
@@ -62,7 +66,7 @@ async def evaluate_cv(job_description: str, cv_text: str) -> dict:
         Dictionary containing evaluation results with scores and assessments
     """
     try:
-        async with mcp_zotero, mcp_arxiv, mcp_brave:
+        async with mcp_brave:
             result = Runner.run_streamed(
                 main_agent,
                 input=f"Please evaluate this candidate:\n\nCV:\n{cv_text}\n\nJob Description:\n{job_description}",
@@ -80,9 +84,9 @@ async def evaluate_cv(job_description: str, cv_text: str) -> dict:
     except Exception as e:
         # Return error result
         return {
-            "skill_score": 0,
-            "cultural_score": 0,
-            "overall_score": 0,
+            "skill_score": 404,
+            "cultural_score": 404,
+            "overall_score": 404,
             "skill_assessment": f"Error during evaluation: {str(e)}",
             "cultural_assessment": "Could not complete cultural assessment",
             "summary": "Evaluation failed due to technical error",
@@ -159,10 +163,10 @@ def _extract_score(text: str, keywords: list) -> float:
                         score = float(match.group(1))
                         return min(10, max(0, score))  # Clamp between 0-10
         
-        return 5.0  # Default neutral score
+        return 404  # Default neutral score
         
     except:
-        return 5.0
+        return 404
 
 def _extract_section(text: str, keywords: list) -> str:
     """Extract text section based on keywords"""
@@ -256,7 +260,7 @@ def _extract_summary_score(text: str, score_label: str) -> float:
         return _extract_score(text, [score_label.lower().split()[0]])
         
     except Exception:
-        return 5.0
+        return 404
 
 def _validate_subagent_assessments(result: dict) -> dict:
     """Ensure we have valid assessments from both subagents."""
